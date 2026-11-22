@@ -20,6 +20,7 @@ export const IDIOMAS_BASE: IdiomaInfo[] = [
   { codigo: 'lat', nome: 'Latim' },
   { codigo: 'kmb', nome: 'Kimbundu' },
   { codigo: 'otc', nome: 'Oshikwanhama' },
+  { codigo: 'ngl', nome: 'Ngangela' },
 ];
 
 export type SecaoIdioma = 'canticos' | 'catecismo';

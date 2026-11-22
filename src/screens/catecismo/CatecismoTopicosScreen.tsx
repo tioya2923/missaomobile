@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import Text from '../../components/AppText';
-import { getCatecismoTopicos, type CatecismoTopico } from '../../api/catecismo';
+import { getCatecismoSubTopicos, getCatecismoTopicos, type CatecismoTopico } from '../../api/catecismo';
 import ErrorView from '../../components/ErrorView';
 import IdiomaSelect from '../../components/IdiomaSelect';
 import ListItem from '../../components/ListItem';
@@ -18,6 +18,7 @@ export default function CatecismoTopicosScreen({ navigation }: CatecismoScreenPr
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const pedido = useRef(0);
+  const abrindo = useRef(false);
 
   const load = useCallback(async () => {
     const id = ++pedido.current;
@@ -35,20 +36,29 @@ export default function CatecismoTopicosScreen({ navigation }: CatecismoScreenPr
 
   useEffect(() => { load(); }, [load]);
 
-  const handlePress = (item: CatecismoTopico) => {
-    if (idioma === 'pt' && item.slug === 'compendio-do-catecismo') {
-      navigation.navigate('CatecismoSubTopicos', {
-        idioma,
-        topicoId: item.id,
-        topicoTitulo: item.titulo,
-      });
-    } else {
-      navigation.navigate('CatecismoTitulos', {
-        idioma,
-        topicoId: item.id,
-        topicoTitulo: item.titulo,
-      });
+  const handlePress = async (item: CatecismoTopico) => {
+    if (abrindo.current) return;   // evita abrir duas vezes com um toque duplo enquanto se vê se há subtópicos
+    abrindo.current = true;
+    try {
+      await abrir(item);
+    } finally {
+      abrindo.current = false;
     }
+  };
+
+  const abrir = async (item: CatecismoTopico) => {
+    const params = { idioma, topicoId: item.id, topicoTitulo: item.titulo };
+    // O Compêndio em Português sabe-se à partida que tem capítulos; nos outros idiomas só se vê perguntando
+    // (ex.: Ngangela, onde alguns tópicos têm subtópicos e outros não).
+    let temSubtopicos = idioma === 'pt' && item.slug === 'compendio-do-catecismo';
+    if (!temSubtopicos && idioma !== 'pt') {
+      try {
+        temSubtopicos = (await getCatecismoSubTopicos(item.id)).length > 0;
+      } catch {
+        temSubtopicos = false;
+      }
+    }
+    navigation.navigate(temSubtopicos ? 'CatecismoSubTopicos' : 'CatecismoTitulos', params);
   };
 
   return (

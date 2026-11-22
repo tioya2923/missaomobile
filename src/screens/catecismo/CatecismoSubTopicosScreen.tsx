@@ -42,11 +42,18 @@ export default function CatecismoSubTopicosScreen({ route, navigation }: Catecis
           <ListItem
             key={String(item.id)}
             title={item.titulo}
-            onPress={() => navigation.navigate('CatecismoSubTopicoDetalhe', {
-              idioma,
-              subTopicoId: item.id,
-              subTopicoTitulo: item.titulo,
-            })}
+            onPress={() => idioma === 'pt'
+              // Português: perguntas e respostas todas numa página. Outros idiomas: lista de títulos, e o texto ao tocar.
+              ? navigation.navigate('CatecismoSubTopicoDetalhe', {
+                idioma,
+                subTopicoId: item.id,
+                subTopicoTitulo: item.titulo,
+              })
+              : navigation.navigate('CatecismoTitulos', {
+                idioma,
+                topicoId: item.id,
+                topicoTitulo: item.titulo,
+              })}
           />
         ))}
       </View>

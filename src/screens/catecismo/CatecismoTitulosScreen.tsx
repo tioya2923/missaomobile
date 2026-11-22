@@ -20,13 +20,19 @@ export default function CatecismoTitulosScreen({ route, navigation }: CatecismoS
     try {
       setLoading(true);
       setError(null);
-      setTitulos(await getCatecismoTitulos(idioma, topicoId));
+      const dados = await getCatecismoTitulos(idioma, topicoId);
+      // Um só texto: abre-o directamente, sem uma lista de um único título (e o "voltar" regressa ao ecrã anterior).
+      if (dados.length === 1) {
+        navigation.replace('CatecismoTexto', { idioma, id: dados[0].id, titulo: dados[0].titulo });
+        return;
+      }
+      setTitulos(dados);
+      setLoading(false);
     } catch {
       setError('Não foi possível carregar os títulos.');
-    } finally {
       setLoading(false);
     }
-  }, [idioma, topicoId]);
+  }, [idioma, topicoId, navigation]);
 
   useEffect(() => {
     navigation.setOptions({ title: topicoTitulo });
