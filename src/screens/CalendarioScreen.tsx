@@ -94,13 +94,16 @@ function formatarTextoLeitura(texto: string) {
     const conteudo = texto.slice(inicio, fim).trim();
     if (conteudo) segmentos.push({ texto: conteudo, tipo, citacao: tipo === 'citacao' });
   };
-  const eInicioSecao = (linha: string) => /^(LEITURA(?:\s|$)|EVANGELHO(?:\s|$)|SALMO RESPONSORIAL\b|ACLAMAÇÃO(?:\s|$)|ACLAMACAO(?:\s|$))/i.test(linha.trim());
+  // "ALELUIA" só conta em maiúsculas: um verso de salmo pode começar por "Aleluia".
+  const eInicioSecao = (linha: string) => /^(LEITURA(?:\s|$)|EVANGELHO(?:\s|$)|SALMO RESPONSORIAL\b|ACLAMAÇÃO(?:\s|$)|ACLAMACAO(?:\s|$))/i.test(linha.trim())
+    || /^ALELUIA(?:\s|$)/.test(linha.trim());
   let cursor = 0;
   let linhaAnterior = '';
 
   for (let i = 0; i < linhas.length; i += 1) {
     const linha = linhas[i];
-    const tituloLeitura = /^(LEITURA\s+(?:I{1,3}|IV|V|VI|VII|[1-7]))(?:\s+(.+))?$/i.exec(linha.trim());
+    const tituloLeitura = /^(LEITURA\s+(?:I{1,3}|IV|V|VI|VII|[1-7]))(?:\s+(.+))?$/i.exec(linha.trim())
+      || /^(ALELUIA)(?:\s+(.+))?$/.exec(linha.trim());
     if (tituloLeitura) {
       adicionar(cursor, iniciosLinha[i], 'texto');
       segmentos.push({
@@ -141,19 +144,29 @@ function formatarTextoLeitura(texto: string) {
         cursor = fim;
 
         let linhaVerso = fimRefrao;
-        while (linhaVerso < linhas.length && !eInicioSecao(linhas[linhaVerso])) {
+        let fimSalmo = linhaVerso;
+        while (fimSalmo < linhas.length && !eInicioSecao(linhas[fimSalmo])) fimSalmo += 1;
+        // Cada salmo tem as suas estrofes (de 2, 3, 4 ou mais linhas, conforme o Lecionário): quando o texto as traz
+        // separadas por uma linha em branco, respeita-se essa separação. Só se não houver nenhuma (texto antigo,
+        // sem separadores) é que se agrupa de 2 em 2 linhas, como antes.
+        const separaEstrofes = linhas.slice(linhaVerso, fimSalmo)
+          .some((l, n, a) => !l.trim() && n > 0 && !!a[n - 1].trim() && a.slice(n + 1).some((x) => x.trim()));
+        while (linhaVerso < fimSalmo) {
           if (!linhas[linhaVerso].trim()) {
             linhaVerso += 1;
             continue;
           }
           const inicioEstrofe = linhaVerso;
           let linhasEstrofe = 0;
-          while (linhaVerso < linhas.length && !eInicioSecao(linhas[linhaVerso])) {
+          while (linhaVerso < fimSalmo) {
+            if (separaEstrofes && !linhas[linhaVerso].trim()) break;
             if (linhas[linhaVerso].trim()) linhasEstrofe += 1;
             linhaVerso += 1;
-            if (linhasEstrofe === 2) break;
+            if (!separaEstrofes && linhasEstrofe === 2) break;
           }
-          const fimEstrofe = iniciosLinha[linhaVerso - 1] + linhas[linhaVerso - 1].length;
+          let ultimaLinha = linhaVerso - 1;
+          while (ultimaLinha > inicioEstrofe && !linhas[ultimaLinha].trim()) ultimaLinha -= 1;
+          const fimEstrofe = iniciosLinha[ultimaLinha] + linhas[ultimaLinha].length;
           adicionar(iniciosLinha[inicioEstrofe], fimEstrofe, 'salmo-verso');
           cursor = fimEstrofe;
         }
