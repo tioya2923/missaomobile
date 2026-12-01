@@ -1,6 +1,6 @@
 {
   "name": "missao-mobile",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "main": "App.tsx",
   "scripts": {
     "start": "expo start",
